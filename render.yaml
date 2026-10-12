@@ -1,0 +1,20 @@
+# Render Blueprint. Persistent disks require a paid plan; without one the SQLite file resets on redeploy.
+services:
+  - type: web
+    name: moodlens
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/moodlens.db
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
