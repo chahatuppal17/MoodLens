@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MoodLens — Backend &amp; Database Inspector</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f4f6ff;
+        --card: #ffffff;
+        --ink: #0a0f24;
+        --mut: #5b6384;
+        --line: #e2e6fb;
+        --accent: #4f46e5;
+        --ok: #059669;
+        --ok-bg: #d1fae5;
+        --warn: #d97706;
+        --warn-bg: #fef3c7;
+        --err: #e11d48;
+        --err-bg: #ffe4e6;
+        --code-bg: #0b1024;
+        --code-ink: #dbe2ff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        font:
+          14px/1.55 'Plus Jakarta Sans',
+          system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        padding: 28px 18px 60px;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      h1 {
+        font:
+          400 2.5rem/1.05 'Instrument Serif',
+          serif;
+      }
+      .sub {
+        color: var(--mut);
+        margin-top: 4px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 13px;
+        border-radius: 99px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .pill.off {
+        background: var(--err-bg);
+        color: var(--err);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      a.btn,
+      button.btn {
+        font: inherit;
+        font-weight: 600;
+        font-size: 0.84rem;
+        padding: 9px 15px;
+        border-radius: 99px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button.btn.primary {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      button.btn.accent {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 16px 18px;
+      }
+      .stat b {
+        font:
+          400 2rem/1.1 'Instrument Serif',
+          serif;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .stat span {
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--mut);
+        text-transform: uppercase;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      .tab {
+        font: inherit;
+        font-weight: 700;
+        font-size: 0.86rem;
+        padding: 9px 16px;
+        border-radius: 99px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--mut);
+        cursor: pointer;
+      }
+      .tab.on {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      .panel {
+        display: none;
+      }
+      .panel.on {
+        display: block;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+      .card h2 {
+        font:
+          400 1.55rem/1.15 'Instrument Serif',
+          serif;
+        margin-bottom: 6px;
+      }
+      .card p.desc {
+        color: var(--mut);
+        font-size: 0.88rem;
+        margin-bottom: 14px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.84rem;
+        vertical-align: top;
+      }
+      th {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        color: var(--mut);
+        text-transform: uppercase;
+        font-weight: 800;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.8rem;
+        background: #eef1ff;
+        color: #242b57;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+      pre {
+        background: var(--code-bg);
+        color: var(--code-ink);
+        padding: 16px;
+        border-radius: 14px;
+        overflow: auto;
+        font:
+          12.5px/1.55 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        max-height: 520px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .badge.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .badge.warn {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .badge.err {
+        background: var(--err-bg);
+        color: var(--err);
+      }
+      .badge.method {
+        background: #e0e7ff;
+        color: #3730a3;
+      }
+      .tester {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        align-items: end;
+        margin-bottom: 10px;
+      }
+      label.f {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--mut);
+      }
+      input {
+        font: inherit;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+      .msg {
+        font-size: 0.84rem;
+        font-weight: 600;
+        margin-top: 8px;
+        min-height: 20px;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>MoodLens Backend &amp; Database Inspector</h1>
+          <p class="sub">
+            Live SQLite connection, login &amp; API SQL queries, stored tables, and Express server
+            details.
+          </p>
+        </div>
+        <div class="actions">
+          <span id="connPill" class="pill"><span class="dot"></span> Checking DB…</span>
+          <button class="btn primary" id="refreshBtn">Refresh</button>
+          <button class="btn" id="autoBtn">Auto-refresh: ON</button>
+          <a class="btn" href="/">Open Frontend</a>
+          <a class="btn" href="/admin">Admin Portal</a>
+        </div>
+      </header>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="tabs">
+        <button class="tab on" data-tab="queries">Login &amp; SQL Queries</button>
+        <button class="tab" data-tab="database">Live Database Tables</button>
+        <button class="tab" data-tab="backend">Backend &amp; API Routes</button>
+        <button class="tab" data-tab="source">Backend Source Code</button>
+      </div>
+
+      <section id="panel-queries" class="panel on">
+        <div class="card">
+          <h2>Test Live Signup / Login Query</h2>
+          <p class="desc">
+            Run a real signup or login request against Express + SQLite and watch the SQL queries
+            appear immediately below.
+          </p>
+          <div class="tester">
+            <label class="f"
+              >Name (for signup)
+              <input id="tName" type="text" value="Demo Student" placeholder="Your name" />
+            </label>
+            <label class="f"
+              >Email
+              <input
+                id="tEmail"
+                type="email"
+                value="student@moodlens.test"
+                placeholder="you@example.com"
+              />
+            </label>
+            <label class="f"
+              >Password (8+ chars &amp; number)
+              <input id="tPass" type="text" value="password123" />
+            </label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button class="btn accent" id="btnSignup">Run Signup Query</button>
+              <button class="btn primary" id="btnLogin">Run Login Query</button>
+              <button class="btn" id="btnPing">Ping DB</button>
+            </div>
+          </div>
+          <div class="msg" id="testMsg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Live Executed SQL Query Log (Latest 50)</h2>
+          <p class="desc">
+            Every database query executed by the backend in real time (passwords and hashes are
+            redacted).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Route</th>
+                  <th>Action</th>
+                  <th>SQL Statement</th>
+                  <th>Params</th>
+                  <th>Result</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="queryLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>All SQL Queries Stored in Backend</h2>
+          <p class="desc">Parameterized SQLite queries defined in <code>server/index.js</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Operation</th>
+                  <th>Endpoint</th>
+                  <th>SQL Query</th>
+                </tr>
+              </thead>
+              <tbody id="catalogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-database" class="panel">
+        <div class="card">
+          <h2>SQLite Database Schema</h2>
+          <p class="desc" id="dbMeta"></p>
+          <div class="grid2" id="schemaGrid"></div>
+        </div>
+
+        <div class="card">
+          <h2>Table: <code>users</code></h2>
+          <p class="desc">
+            Passwords are stored as salted <code>bcryptjs</code> hashes (never plaintext).
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Password Hash (Preview)</th>
+                  <th>Created At</th>
+                  <th>Last Login</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Table: <code>user_data</code></h2>
+          <p class="desc">
+            Per-user JSON documents linked to <code>users(id)</code> with
+            <code>ON DELETE CASCADE</code>. Click a row to inspect saved JSON.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Payload Size</th>
+                  <th>Updated At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="dataBody"></tbody>
+            </table>
+          </div>
+          <pre id="jsonPreview" style="display: none; margin-top: 14px"></pre>
+        </div>
+      </section>
+
+      <section id="panel-backend" class="panel">
+        <div class="card">
+          <h2>Express Server Architecture</h2>
+          <p class="desc" id="backendSummary"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Endpoint</th>
+                  <th>Auth</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody id="routesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-source" class="panel">
+        <div class="card">
+          <h2><code>server/index.js</code></h2>
+          <p class="desc">Complete backend implementation running right now.</p>
+          <pre id="sourceCode"></pre>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const $ = (s) => document.querySelector(s)
+      const esc = (v) =>
+        String(v ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+        )
+      let autoRefresh = true
+      let timer = null
+
+      document.querySelectorAll('.tab').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab').forEach((b) => b.classList.remove('on'))
+          document.querySelectorAll('.panel').forEach((p) => p.classList.remove('on'))
+          btn.classList.add('on')
+          $('#panel-' + btn.dataset.tab).classList.add('on')
+        }
+      })
+
+      async function load() {
+        try {
+          const res = await fetch('/api/inspector/overview')
+          if (!res.ok) throw new Error('HTTP ' + res.status)
+          const d = await res.json()
+
+          $('#connPill').className = 'pill' + (d.connected ? '' : ' off')
+          $('#connPill').innerHTML =
+            `<span class="dot"></span> ${d.connected ? 'Database Connected (SQLite)' : 'Database Disconnected'}`
+
+          $('#stats').innerHTML = [
+            ['DB STATUS', d.connected ? 'Connected' : 'Error'],
+            ['USERS IN DB', d.users.length],
+            ['DATA RECORDS', d.userData.length],
+            ['LIVE QUERIES LOGGED', d.queryLogs.length],
+            ['UPTIME', d.backend.uptimeSec + 's'],
+          ]
+            .map(
+              ([label, val]) => `<div class="stat"><b>${esc(val)}</b><span>${label}</span></div>`
+            )
+            .join('')
+
+          $('#queryLogBody').innerHTML =
+            d.queryLogs
+              .map(
+                (q) => `<tr>
+                <td><small>${esc(q.at.slice(11, 19))}</small></td>
+                <td><code>${esc(q.route)}</code></td>
+                <td><b>${esc(q.action)}</b></td>
+                <td><code>${esc(q.sql)}</code></td>
+                <td><small>${esc((q.params || []).join(', ') || '—')}</small></td>
+                <td><span class="badge ${q.outcome === 'ok' ? 'ok' : 'err'}">${esc(q.outcome)}</span></td>
+                <td>${q.ms} ms</td>
+              </tr>`
+              )
+              .join('') ||
+            '<tr><td colspan="7">No queries logged yet since server start. Click "Run Signup Query" or "Ping DB" above.</td></tr>'
+
+          $('#catalogBody').innerHTML = d.queryCatalog
+            .map(
+              (q) => `<tr>
+              <td><b>${esc(q.name)}</b></td>
+              <td><code>${esc(q.route)}</code></td>
+              <td><code>${esc(q.sql)}</code></td>
+            </tr>`
+            )
+            .join('')
+
+          $('#dbMeta').innerHTML =
+            `Engine: <strong>${esc(d.backend.database)}</strong> · File: <code>${esc(d.backend.dbPath)}</code>`
+          $('#schemaGrid').innerHTML = d.schema
+            .map(
+              (t) =>
+                `<div><p style="font-weight:700;margin-bottom:6px">Table: <code>${esc(t.name)}</code></p><pre>${esc(t.sql)}</pre></div>`
+            )
+            .join('')
+
+          $('#usersBody').innerHTML =
+            d.users
+              .map(
+                (u) => `<tr>
+                <td>${u.id}</td>
+                <td><b>${esc(u.name)}</b></td>
+                <td>${esc(u.email)}</td>
+                <td><code>${esc(u.pass_hash_preview)}</code></td>
+                <td>${esc(u.created_at)}</td>
+                <td>${esc(u.last_login || '—')}</td>
+              </tr>`
+              )
+              .join('') || '<tr><td colspan="6">No users in database yet.</td></tr>'
+
+          $('#dataBody').innerHTML =
+            d.userData
+              .map(
+                (r, idx) => `<tr>
+                <td>${r.user_id}</td>
+                <td>${r.bytes} bytes</td>
+                <td>${esc(r.updated_at)}</td>
+                <td><button class="btn" data-idx="${idx}">View JSON</button></td>
+              </tr>`
+              )
+              .join('') || '<tr><td colspan="4">No user_data records saved yet.</td></tr>'
+
+          document.querySelectorAll('#dataBody button').forEach((btn) => {
+            btn.onclick = () => {
+              const raw = d.userData[Number(btn.dataset.idx)]?.json || '{}'
+              const pre = $('#jsonPreview')
+              pre.style.display = 'block'
+              try {
+                pre.textContent = JSON.stringify(JSON.parse(raw), null, 2)
+              } catch {
+                pre.textContent = raw
+              }
+            }
+          })
+
+          $('#backendSummary').innerHTML =
+            `Runtime: <strong>${esc(d.backend.runtime)}</strong> · Framework: <strong>${esc(
+              d.backend.framework
+            )}</strong> · Started: <code>${esc(d.backend.startedAt)}</code>`
+
+          $('#routesBody').innerHTML = d.backend.routes
+            .map(
+              (r) => `<tr>
+              <td><span class="badge method">${esc(r.method)}</span></td>
+              <td><code>${esc(r.path)}</code></td>
+              <td>${esc(r.auth)}</td>
+              <td>${esc(r.desc)}</td>
+            </tr>`
+            )
+            .join('')
+
+          $('#sourceCode').textContent = d.backendSource
+        } catch (err) {
+          $('#connPill').className = 'pill off'
+          $('#connPill').innerHTML =
+            `<span class="dot"></span> Backend Unreachable (${esc(err.message)})`
+        }
+      }
+
+      async function runAuthTest(kind) {
+        const msg = $('#testMsg')
+        msg.textContent = 'Running ' + kind + ' query…'
+        msg.style.color = '#5b6384'
+        try {
+          const body =
+            kind === 'signup'
+              ? { name: $('#tName').value, email: $('#tEmail').value, password: $('#tPass').value }
+              : { email: $('#tEmail').value, password: $('#tPass').value }
+          const res = await fetch('/api/' + kind, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          })
+          const j = await res.json()
+          if (!res.ok) {
+            msg.textContent = `HTTP ${res.status}: ${j.error}`
+            msg.style.color = '#e11d48'
+          } else {
+            msg.textContent = `${kind.toUpperCase()} succeeded! JWT issued for ${j.user.email}.`
+            msg.style.color = '#059669'
+          }
+        } catch (e) {
+          msg.textContent = e.message
+          msg.style.color = '#e11d48'
+        }
+        await load()
+      }
+
+      $('#btnSignup').onclick = () => runAuthTest('signup')
+      $('#btnLogin').onclick = () => runAuthTest('login')
+      $('#btnPing').onclick = async () => {
+        const r = await fetch('/api/health')
+        const j = await r.json()
+        $('#testMsg').textContent = 'GET /api/health → ' + JSON.stringify(j)
+        $('#testMsg').style.color = '#059669'
+        await load()
+      }
+      $('#refreshBtn').onclick = load
+      $('#autoBtn').onclick = () => {
+        autoRefresh = !autoRefresh
+        $('#autoBtn').textContent = 'Auto-refresh: ' + (autoRefresh ? 'ON' : 'OFF')
+      }
+
+      load()
+      timer = setInterval(() => {
+        if (autoRefresh) load()
+      }, 3000)
+    </script>
+  </body>
+</html>

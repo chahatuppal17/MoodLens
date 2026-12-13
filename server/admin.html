@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MoodLens Admin</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        font:
+          15px/1.5 'Plus Jakarta Sans',
+          sans-serif;
+        background: #f4f6ff;
+        color: #0a0f24;
+        padding: 32px 20px;
+      }
+      .w {
+        max-width: 1100px;
+        margin: auto;
+      }
+      h1 {
+        font:
+          400 2.6rem 'Instrument Serif',
+          serif;
+      }
+      .sub {
+        color: #5b6384;
+        margin-bottom: 24px;
+      }
+      .g {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+      .c {
+        background: #fff;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 18px 40px -26px rgba(40, 50, 140, 0.4);
+      }
+      .c b {
+        font:
+          400 2.4rem 'Instrument Serif',
+          serif;
+        display: block;
+      }
+      .c span {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #5b6384;
+        letter-spacing: 0.08em;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        padding: 12px 14px;
+        text-align: left;
+        font-size: 0.86rem;
+        border-bottom: 1px solid #eef;
+      }
+      th {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        color: #5b6384;
+      }
+      tr.r {
+        cursor: pointer;
+      }
+      tr.r:hover {
+        background: #eef0ff;
+      }
+      button,
+      input {
+        font: inherit;
+        padding: 10px 18px;
+        border-radius: 99px;
+        border: 1px solid #d8dcf5;
+        background: #fff;
+      }
+      button.p {
+        background: #0a0f24;
+        color: #fff;
+        border: 0;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      pre {
+        background: #0a0f24;
+        color: #cfd6ff;
+        padding: 18px;
+        border-radius: 16px;
+        overflow: auto;
+        max-height: 420px;
+        font-size: 0.78rem;
+        margin-top: 16px;
+      }
+      .t {
+        overflow-x: auto;
+      }
+      #err {
+        color: #e11d48;
+        font-weight: 600;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="w">
+      <h1>MoodLens admin</h1>
+      <p class="sub">Everyone who signed up, and everything they saved.</p>
+      <div id="gate">
+        <div class="row">
+          <input id="k" type="password" placeholder="Admin key" autofocus /><button
+            class="p"
+            id="go"
+          >
+            Open dashboard
+          </button>
+        </div>
+        <div id="err"></div>
+      </div>
+      <div id="app" hidden>
+        <div class="g" id="st"></div>
+        <div class="row">
+          <button class="p" id="ej">Download all data (JSON)</button
+          ><button id="ec">Download users (CSV)</button><button id="rf">Refresh</button>
+        </div>
+        <div class="t">
+          <table>
+            <thead>
+              <tr>
+                <th>NAME</th>
+                <th>EMAIL</th>
+                <th>JOINED</th>
+                <th>LAST LOGIN</th>
+                <th>CIRCLES</th>
+                <th>PEOPLE</th>
+                <th>PULSES</th>
+                <th>PLANS</th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <pre id="js" hidden></pre>
+      </div>
+    </div>
+    <script>
+      const $ = (s) => document.querySelector(s)
+      let key = sessionStorage.getItem('mlk') || ''
+      const api = async (p) => {
+        const r = await fetch(p, { headers: { 'x-admin-key': key } })
+        if (!r.ok) throw new Error((await r.json()).error || 'Failed')
+        return r
+      }
+      const esc = (s) =>
+        String(s ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+        )
+      async function load() {
+        try {
+          const { users } = await (await api('/api/admin/users')).json()
+          sessionStorage.setItem('mlk', key)
+          $('#gate').hidden = true
+          $('#app').hidden = false
+          const t = (k) => users.reduce((s, u) => s + u[k], 0)
+          $('#st').innerHTML = [
+            ['USERS', users.length],
+            ['PEOPLE ADDED', t('people')],
+            ['CONNECTED', t('connected')],
+            ['PULSES', t('pulses')],
+            ['PLANS', t('plans')],
+          ]
+            .map(([l, v]) => `<div class="c"><b>${v}</b><span>${l}</span></div>`)
+            .join('')
+          $('#tb').innerHTML =
+            users
+              .map(
+                (u) =>
+                  `<tr class="r" data-id="${u.id}"><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc((u.created_at || '').slice(0, 10))}</td><td>${esc((u.last_login || '').slice(0, 16))}</td><td>${esc(u.circles.join(', ') || '–')}</td><td>${u.people} (${u.connected} ok)</td><td>${u.pulses}</td><td>${u.plans}</td></tr>`
+              )
+              .join('') || '<tr><td colspan="8">No users yet.</td></tr>'
+          document.querySelectorAll('tr.r').forEach(
+            (r) =>
+              (r.onclick = async () => {
+                const j = await (await api('/api/admin/users/' + r.dataset.id)).json()
+                const p = $('#js')
+                p.hidden = false
+                p.textContent = JSON.stringify(j, null, 2)
+                p.scrollIntoView({ behavior: 'smooth' })
+              })
+          )
+        } catch (e) {
+          $('#err').textContent = e.message
+          sessionStorage.removeItem('mlk')
+        }
+      }
+      const dl = async (p, n) => {
+        const b = await (await api(p)).blob(),
+          a = document.createElement('a')
+        a.href = URL.createObjectURL(b)
+        a.download = n
+        a.click()
+      }
+      $('#go').onclick = () => {
+        key = $('#k').value
+        load()
+      }
+      $('#k').onkeydown = (e) => e.key === 'Enter' && $('#go').click()
+      $('#rf').onclick = load
+      $('#ej').onclick = () => dl('/api/admin/export', 'moodlens-export.json')
+      $('#ec').onclick = () => dl('/api/admin/export.csv', 'moodlens-users.csv')
+      if (key) load()
+    </script>
+  </body>
+</html>
